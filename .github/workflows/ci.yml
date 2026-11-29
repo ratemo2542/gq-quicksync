@@ -1,0 +1,41 @@
+name: Python quality checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install dependencies and quality tools
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then python -m pip install -r requirements.txt; fi
+          python -m pip install pytest ruff pip-audit
+      - name: Lint
+        run: ruff check .
+      - name: Compile Python sources
+        run: python -m compileall -q .
+      - name: Run tests
+        run: |
+          if [ -d tests ]; then pytest -q; else echo "No test directory found"; fi
+      - name: Audit dependencies
+        run: |
+          if [ -f requirements.txt ]; then pip-audit -r requirements.txt; else pip-audit; fi
