@@ -1,0 +1,55 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gq"
+version = "2.0.0"
+description = "Git QuickSync: review, commit, and push your work safely"
+readme = "README.md"
+requires-python = ">=3.8"
+license = { text = "MIT" }
+authors = [{ name = "Lucky Samuel" }]
+keywords = ["git", "cli"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Version Control :: Git",
+]
+# No runtime dependencies. CI pins its tools in requirements.txt.
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/ratemo2542/gq-quicksync"
+Repository = "https://github.com/ratemo2542/gq-quicksync"
+
+[project.scripts]
+gq = "gq:main"
+
+[tool.setuptools]
+py-modules = ["gq"]
+
+[tool.ruff]
+# gq.py still supports Python 3.8, so keep typing.List / Optional.
+target-version = "py38"
+line-length = 100
+src = ["."]
+
+[tool.ruff.lint]
+# dict[...] and `X | None` are not safe to evaluate on Python 3.8.
+# The file uses typing.Dict and Optional so those annotations keep working.
+ignore = ["UP006", "UP045"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

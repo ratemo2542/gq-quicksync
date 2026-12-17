@@ -1,5 +1,7 @@
 version: 2
 updates:
+  # requirements.txt pins CI tools (pytest, ruff, pip-audit).
+  # gq.py has no runtime dependencies; pyproject.toml records that.
   - package-ecosystem: "pip"
     directory: "/"
     schedule:
