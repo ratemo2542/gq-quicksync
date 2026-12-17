@@ -111,6 +111,9 @@ ask again until you edit again.
 
 CI installs the pinned tools in [`requirements.txt`](requirements.txt)
 (pytest, ruff, pip-audit). Those are not runtime dependencies of `gq`.
+Lint and tests run on Python 3.10–3.13. The dependency audit runs on
+3.12: `pip-audit` pulls in `filelock`, and the releases that fix its
+current advisories require Python 3.11 or newer.
 
 ```bash
 python -m pip install -r requirements.txt
