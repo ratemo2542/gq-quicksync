@@ -3,8 +3,8 @@
 
 A small, dependency-free Python CLI that reviews, commits and pushes your work
 SAFELY: it shows a plan and asks first, blocks likely secrets, and never
-force-pushes. This single file is the whole project: tool, documentation,
-license and test suite.
+force-pushes. The tool and its built-in tests live in this file
+(`python gq.py selftest`). See README.md for the project guide.
 
 REQUIREMENTS
     Python 3.8+ and git. No third-party packages.
@@ -90,16 +90,24 @@ LICENSE (MIT)
 """
 from __future__ import annotations
 
+import argparse
+import fnmatch
+import hashlib
+import os
+import re
+import stat
+import subprocess
+import sys
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Callable, Dict, List, Optional, Sequence, Tuple
+
 __version__ = "2.0.0"
 
 # ------------------------------------------------------------------------
 # gitops
 # ------------------------------------------------------------------------
-import os
-from dataclasses import dataclass
-from pathlib import Path
-import subprocess
-from typing import Dict, List, Optional, Tuple
 
 
 class GitError(Exception):
@@ -128,6 +136,7 @@ def _run(args: List[str], cwd: Path, stdin: Optional[bytes] = None,
             ["git", *args], cwd=str(cwd), env=_env(), input=stdin,
             stdout=subprocess.PIPE if capture else None,
             stderr=subprocess.PIPE if capture else None,
+            check=False,
         )
     except FileNotFoundError:
         raise GitError("git was not found. Install git and make sure it is on your PATH.")
@@ -245,10 +254,9 @@ def parse_status(raw: str) -> List[Change]:
             continue
         xy, path = entry[:2], entry[3:]
         orig = None
-        if "R" in xy or "C" in xy:
-            if i < len(tokens):
-                orig = tokens[i]
-                i += 1
+        if ("R" in xy or "C" in xy) and i < len(tokens):
+            orig = tokens[i]
+            i += 1
         changes.append(Change(path, xy, orig))
     return changes
 
@@ -420,13 +428,6 @@ def recent_log(root: Path, count: int) -> str:
 # ------------------------------------------------------------------------
 # secretscan
 # ------------------------------------------------------------------------
-import fnmatch
-import re
-import stat
-from dataclasses import dataclass
-from pathlib import Path
-from typing import List, Optional, Sequence, Tuple
-
 
 ALLOW_MARKER = "gq:allow-secret"
 SCAN_LIMIT_BYTES = 1024 * 1024          # only scan text files up to 1 MiB
@@ -568,12 +569,6 @@ def scan_changes(root: Path, changes: Sequence[Change],
 # ------------------------------------------------------------------------
 # sync
 # ------------------------------------------------------------------------
-import re
-from dataclasses import dataclass, field
-from typing import Callable, Dict, List, Optional
-
-from pathlib import Path
-
 
 _VERBS = ["Add", "Update", "Remove", "Move", "Rename"]
 _LETTER = {"Add": "A", "Update": "M", "Remove": "D", "Rename": "R"}
@@ -764,13 +759,6 @@ def sync(root: Path, opts: SyncOptions, *, confirm: Callable[[str], bool],
 # ------------------------------------------------------------------------
 # watch
 # ------------------------------------------------------------------------
-import hashlib
-import os
-import stat
-import time
-from pathlib import Path
-from typing import Callable, List, Optional
-
 
 HASH_LIMIT_BYTES = 1024 * 1024
 
@@ -855,11 +843,6 @@ def watch_loop(root: Path, opts: SyncOptions, *, confirm: Callable[[str], bool],
 # ------------------------------------------------------------------------
 # cli
 # ------------------------------------------------------------------------
-import argparse
-import sys
-from pathlib import Path
-from typing import Callable, List, Optional
-
 
 EXIT_OK = 0
 EXIT_ERROR = 1
@@ -997,7 +980,8 @@ def main(argv: Optional[List[str]] = None,
             print("AUTO MODE: commits and pushes happen WITHOUT asking. "
                   "The secret scan still blocks risky files.")
         try:
-            watch_loop(root, opts, confirm=confirm, interval=args.interval,                       settle=args.settle)
+            watch_loop(root, opts, confirm=confirm, interval=args.interval,
+                       settle=args.settle)
         except KeyboardInterrupt:
             print("\nStopped.")
         return EXIT_OK
@@ -1736,7 +1720,8 @@ def run_selftest() -> int:
     module.__dict__.update(globals())
     module.__dict__["__name__"] = "gq_selftest"
     module.__dict__["cli"] = sys.modules[__name__]
-    exec(compile(_SELFTEST_SOURCE, "gq_selftest", "exec"), module.__dict__)
+    # The suite is stored as text so importing gq does not load it.
+    exec(compile(_SELFTEST_SOURCE, "gq_selftest", "exec"), module.__dict__)  # noqa: S102
     suite = unittest.defaultTestLoader.loadTestsFromModule(module)
     result = unittest.TextTestRunner(verbosity=1).run(suite)
     return EXIT_OK if result.wasSuccessful() else EXIT_ERROR

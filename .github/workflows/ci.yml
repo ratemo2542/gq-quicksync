@@ -24,18 +24,34 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
+          cache-dependency-path: requirements.txt
       - name: Install dependencies and quality tools
         run: |
           python -m pip install --upgrade pip
-          if [ -f requirements.txt ]; then python -m pip install -r requirements.txt; fi
-          python -m pip install pytest ruff pip-audit
+          python -m pip install -r requirements.txt
       - name: Lint
         run: ruff check .
       - name: Compile Python sources
         run: python -m compileall -q .
       - name: Run tests
+        run: pytest -q
+
+  # pip-audit depends on filelock. The releases that fix the current
+  # filelock advisories require Python 3.11+, so a 3.10 audit cannot
+  # install a patched version. Lint and tests still run on 3.10.
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Install dependencies and quality tools
         run: |
-          if [ -d tests ]; then pytest -q; else echo "No test directory found"; fi
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
       - name: Audit dependencies
-        run: |
-          if [ -f requirements.txt ]; then pip-audit -r requirements.txt; else pip-audit; fi
+        run: pip-audit -r requirements.txt

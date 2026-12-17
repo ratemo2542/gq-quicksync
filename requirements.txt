@@ -1,0 +1,5 @@
+# Quality tools installed by CI.
+# gq.py itself has no third-party runtime dependencies (Python 3.8+ and git).
+pytest==9.2.0
+ruff==0.17.7
+pip-audit==2.10.1
